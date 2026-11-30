@@ -88,6 +88,16 @@ class SeoJobController extends Controller
             ], 301);
         }
 
+        // エリアなしで職種を1つだけ選んだ検索は、インデックス対象の職種ページへ集約(SEO)
+        $jobTypeSlugs = array_values(array_unique(array_filter((array) $request->input('job_types', []), 'is_string')));
+        if ($selectedAreas->isEmpty() && count($jobTypeSlugs) === 1
+            && MasterJobType::active()->where('slug', $jobTypeSlugs[0])->exists()) {
+            return redirect()->route('seo.jobs.jobtype', [
+                'jobTypeSlug' => $jobTypeSlugs[0],
+                ...$request->except(['area', 'areas', 'job_types', 'page']),
+            ], 301);
+        }
+
         $currentArea        = null;
         $searchConditionIds = [];
 
@@ -130,9 +140,11 @@ class SeoJobController extends Controller
 
         $nearbyJobs = $this->nearbyJobs($searchConditionIds);
 
+        $jobTypeLinks = $selectedAreas->isEmpty() ? $this->jobTypeLinks() : [];
+
         return view('seo.jobs.index', compact(
             'jobs', 'currentArea', 'currentJobType', 'areas', 'stats',
-            'pageTitle', 'pageDesc', 'searchConditionIds', 'nearbyJobs'
+            'pageTitle', 'pageDesc', 'searchConditionIds', 'nearbyJobs', 'jobTypeLinks'
         ));
     }
 
@@ -177,6 +189,132 @@ class SeoJobController extends Controller
             'nearbyJobs'         => $nearbyJobs,
             'surrounding'        => $surrounding,
         ]);
+    }
+
+    /**
+     * 沖縄全体×職種のページ(例: 沖縄の児童指導員の求人)。
+     * 「生活支援員 求人 沖縄」のような、市町村を付けずに職種で探す検索に応えるため(2026-11-30 追加)
+     */
+    public function jobType(Request $request, string $jobTypeSlug)
+    {
+        $currentJobType = MasterJobType::active()->where('slug', $jobTypeSlug)->firstOrFail();
+
+        $query = $this->visibleJobs()
+            ->whereHas('jobAreas.area', fn($q) => $q->where('prefecture', '沖縄県'))
+            ->whereHas('jobJobTypes', fn($q) => $q->where('job_type_id', $currentJobType->id));
+
+        $filterIds          = $this->applyFilters($query, $request);
+        $searchConditionIds = ['job_type_ids' => [$currentJobType->id], ...$filterIds];
+
+        $jobs = $this->orderForListing($query)
+            ->paginate(20)->withQueryString();
+
+        $areas = MasterArea::active()
+            ->where('prefecture', '沖縄県')
+            ->orderBy('sort_order')
+            ->get()
+            ->groupBy('region');
+
+        $stats = $this->statsForJobType($currentJobType);
+        $total = $stats['total'];
+        $name  = $currentJobType->name;
+
+        return view('seo.jobs.index', [
+            'jobs'               => $jobs,
+            'currentArea'        => null,
+            'currentJobType'     => $currentJobType,
+            'areas'              => $areas,
+            'stats'              => $stats,
+            'pageTitle'          => "【沖縄県】{$name}の求人・転職情報 " . ($total > 0 ? "{$total}件" : '募集'),
+            'pageDesc'           => "沖縄県の{$name}の求人・転職情報" . ($total > 0 ? "を{$total}件掲載中。市町村ごとの件数や雇用形態の内訳も掲載" : "") . "。正社員・パートなど雇用形態から絞り込めます。会員登録なし・LINEからも応募できるCare Entry(ケアエントリー)。",
+            'searchConditionIds' => $searchConditionIds,
+            'nearbyJobs'         => collect(),
+            'jobTypeLinks'       => $this->jobTypeLinks(),
+            // 求人が0件の職種ページは検索に出さない(中身のないページを増やさないため)
+            'noindex'            => $total === 0,
+        ]);
+    }
+
+    /**
+     * 沖縄全体×職種の集計を1時間キャッシュ(プリミティブのみ): 件数・雇用形態の内訳・市町村ごとの件数
+     */
+    private function statsForJobType(MasterJobType $jobType): array
+    {
+        return Cache::remember("seo_jobs_stats:v3:okinawa:j{$jobType->id}", now()->addHour(), function () use ($jobType) {
+            $base = Job::active()
+                ->whereNotNull('email_verified_at')
+                ->where('is_admin_hidden', false)
+                ->where(fn($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->whereHas('jobAreas.area', fn($q) => $q->where('prefecture', '沖縄県'))
+                ->whereHas('jobJobTypes', fn($q) => $q->where('job_type_id', $jobType->id));
+
+            $total   = (clone $base)->count();
+            $hwCount = (clone $base)->where('source', 'hellowork')->count();
+
+            $empBreakdown  = [];
+            $areaBreakdown = [];
+            if ($total > 0) {
+                $jobIds = (clone $base)->pluck('job_listings.id');
+
+                $rows = \DB::table('job_employment_types')
+                    ->join('master_employment_types', 'job_employment_types.employment_type_id', '=', 'master_employment_types.id')
+                    ->whereIn('job_employment_types.job_id', $jobIds)
+                    ->groupBy('master_employment_types.id', 'master_employment_types.name')
+                    ->orderByDesc(\DB::raw('COUNT(*)'))
+                    ->select('master_employment_types.name', \DB::raw('COUNT(*) as count'))
+                    ->get();
+                foreach ($rows as $r) {
+                    $empBreakdown[] = ['name' => $r->name, 'count' => (int) $r->count];
+                }
+
+                $rows = \DB::table('job_areas')
+                    ->join('master_areas', 'job_areas.area_id', '=', 'master_areas.id')
+                    ->whereIn('job_areas.job_id', $jobIds)
+                    ->where('master_areas.prefecture', '沖縄県')
+                    ->where('master_areas.is_active', true)
+                    ->groupBy('master_areas.id', 'master_areas.name', 'master_areas.slug')
+                    ->orderByDesc(\DB::raw('COUNT(*)'))
+                    ->select('master_areas.name', 'master_areas.slug', \DB::raw('COUNT(*) as count'))
+                    ->get();
+                foreach ($rows as $r) {
+                    $areaBreakdown[] = ['name' => $r->name, 'slug' => $r->slug, 'count' => (int) $r->count];
+                }
+            }
+
+            return [
+                'total'          => $total,
+                'own_count'      => $total - $hwCount,
+                'hw_count'       => $hwCount,
+                'emp_breakdown'  => $empBreakdown,
+                'type_breakdown' => [],
+                'area_breakdown' => $areaBreakdown,
+            ];
+        });
+    }
+
+    /**
+     * 職種ページへのリンク一覧(沖縄で掲載中の求人がある職種のみ・件数の多い順)。1時間キャッシュ(プリミティブのみ)
+     *
+     * @return array<int, array{name: string, slug: string, count: int}>
+     */
+    private function jobTypeLinks(): array
+    {
+        return Cache::remember('seo_jobs_jobtype_links:v1', now()->addHour(), function () {
+            $jobIds = $this->visibleJobs()
+                ->whereHas('jobAreas.area', fn($q) => $q->where('prefecture', '沖縄県'))
+                ->pluck('job_listings.id');
+
+            return \DB::table('job_job_types')
+                ->join('master_job_types', 'job_job_types.job_type_id', '=', 'master_job_types.id')
+                ->whereIn('job_job_types.job_id', $jobIds)
+                ->where('master_job_types.is_active', true)
+                ->groupBy('master_job_types.id', 'master_job_types.name', 'master_job_types.slug')
+                ->orderByDesc(\DB::raw('COUNT(*)'))
+                ->select('master_job_types.name', 'master_job_types.slug', \DB::raw('COUNT(*) as count'))
+                ->get()
+                ->map(fn($r) => ['name' => (string) $r->name, 'slug' => (string) $r->slug, 'count' => (int) $r->count])
+                ->all();
+        });
     }
 
     public function areaJobType(Request $request, string $areaSlug, string $jobTypeSlug)

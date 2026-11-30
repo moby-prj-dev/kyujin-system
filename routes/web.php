@@ -24,6 +24,8 @@ Route::post('/jobs/resend', [\App\Http\Controllers\JobResendController::class, '
 // -----------------------------------------------
 Route::get('/jobs/okinawa', [\App\Http\Controllers\SeoJobController::class, 'index'])->name('seo.jobs.okinawa');
 Route::get('/jobs/okinawa/{slug}', [\App\Http\Controllers\SeoJobController::class, 'area'])->name('seo.jobs.area');
+// 沖縄全体×職種(例: 沖縄の児童指導員の求人)。下の「市町村×職種」より先に置く(shokushu を市町村名として扱わないため)
+Route::get('/jobs/okinawa/shokushu/{jobTypeSlug}', [\App\Http\Controllers\SeoJobController::class, 'jobType'])->name('seo.jobs.jobtype');
 Route::get('/jobs/okinawa/{areaSlug}/{jobTypeSlug}', [\App\Http\Controllers\SeoJobController::class, 'areaJobType'])->name('seo.jobs.area_jobtype');
 
 // -----------------------------------------------

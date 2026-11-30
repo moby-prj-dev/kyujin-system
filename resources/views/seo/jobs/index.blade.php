@@ -25,6 +25,9 @@
     <title>{{ $pageTitle }}｜Care Entry（ケアエントリー）</title>
     <meta name="description" content="{{ $pageDesc }}">
     <link rel="canonical" href="{{ url()->current() }}">
+    @if(!empty($noindex))
+    <meta name="robots" content="noindex,follow">
+    @endif
     {{-- ItemList JSON-LD: 求人カルーセル候補 --}}
     @if($jobs->isNotEmpty())
     <script type="application/ld+json">
@@ -52,6 +55,9 @@
         }
         if (($currentJobType ?? null) && $currentArea) {
             $breadcrumbItems[] = ['@' . 'type' => 'ListItem', 'position' => 4, 'name' => "{$currentArea->name}の{$currentJobType->name}求人", 'item' => url()->current()];
+        }
+        if (($currentJobType ?? null) && ! $currentArea) {
+            $breadcrumbItems[] = ['@' . 'type' => 'ListItem', 'position' => 3, 'name' => "{$currentJobType->name}の求人", 'item' => url()->current()];
         }
         $seoBreadcrumb = [
             '@' . 'context' => 'https://schema.org',
@@ -97,6 +103,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 @else
                     {{ $currentArea->name }}
                 @endif
+            @elseif($currentJobType ?? null)
+                <span class="mx-1">›</span>{{ $currentJobType->name }}
             @endif
         </p>
         <h1 class="seo-header__title">{{ $pageTitle }}</h1>
@@ -153,6 +161,38 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                                     <a href="{{ route('seo.jobs.area_jobtype', [$currentArea->slug, $tr['slug']]) }}"
                                        style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#fff;border:1px solid #d6e4f7;border-radius:16px;text-decoration:none;color:#1a1a2e;font-size:0.82rem;">
                                         {{ $tr['name'] }} <strong>{{ $tr['count'] }}</strong>件
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                        <p class="text-muted mt-2 mb-0" style="font-size:0.75rem;">※ 当サイトに掲載中の求人（ハローワーク求人を含む）から自動で集計しています。</p>
+                    </div>
+                @endif
+
+                {{-- データで見る沖縄の〇〇求人(沖縄全体×職種ページのみ・掲載中の求人から自動集計) --}}
+                @if(! $currentArea && ($currentJobType ?? null) && !empty($stats) && $stats['total'] > 0)
+                    @php
+                        $empRows  = $stats['emp_breakdown'] ?? [];
+                        $areaRows = $stats['area_breakdown'] ?? [];
+                        $fullTime = collect($empRows)->firstWhere('name', '正社員')['count'] ?? 0;
+                    @endphp
+                    <div class="seo-supplement mb-4">
+                        <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:.75rem;">
+                            <i class="bi bi-bar-chart-fill text-primary me-1"></i>データで見る沖縄の{{ $currentJobType->name }}の求人
+                        </h2>
+                        <ul class="mb-2" style="padding-left:1.2rem;line-height:1.9;">
+                            <li>掲載中の求人：<strong>{{ number_format($stats['total']) }}件</strong>@if($fullTime > 0)（うち正社員 {{ $fullTime }}件）@endif</li>
+                            @if(count($empRows) > 0)
+                                <li>雇用形態：{{ collect($empRows)->map(fn($r) => $r['name'] . ' ' . $r['count'] . '件')->implode('／') }}</li>
+                            @endif
+                        </ul>
+                        @if(count($areaRows) > 0)
+                            <p class="mb-1 small fw-bold">市町村ごとの件数</p>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach($areaRows as $ar)
+                                    <a href="{{ route('seo.jobs.area_jobtype', [$ar['slug'], $currentJobType->slug]) }}"
+                                       style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#fff;border:1px solid #d6e4f7;border-radius:16px;text-decoration:none;color:#1a1a2e;font-size:0.82rem;">
+                                        {{ $ar['name'] }} <strong>{{ $ar['count'] }}</strong>件
                                     </a>
                                 @endforeach
                             </div>
@@ -258,11 +298,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     @endphp
                     <div class="seo-supplement mt-4">
                         <h3><i class="bi bi-geo-alt-fill text-primary me-1"></i>他のエリアの{{ $currentJobType->name }}求人</h3>
+                        <p class="small mb-2"><a href="{{ route('seo.jobs.jobtype', $currentJobType->slug) }}">沖縄全体の{{ $currentJobType->name }}の求人を見る ›</a></p>
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             @foreach($otherAreas as $ar)
                                 <a href="{{ route('seo.jobs.area_jobtype', [$ar->slug, $currentJobType->slug]) }}"
                                    style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;background:#fff;border:1px solid #d6e4f7;border-radius:20px;text-decoration:none;color:#1a1a2e;font-size:0.85rem;">
                                     <i class="bi bi-geo-alt"></i>{{ $ar->name }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                {{-- 沖縄全体の一覧・職種ページなら、沖縄全体×職種ページへのリンク網(内部リンク) --}}
+                @if(! $currentArea && !empty($jobTypeLinks))
+                    <div class="seo-supplement mt-4">
+                        <h3><i class="bi bi-tags-fill text-primary me-1"></i>{{ ($currentJobType ?? null) ? '他の職種の求人（沖縄全体）' : '職種から沖縄の求人を探す' }}</h3>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @foreach($jobTypeLinks as $jl)
+                                @continue(($currentJobType ?? null) && $jl['slug'] === $currentJobType->slug)
+                                <a href="{{ route('seo.jobs.jobtype', $jl['slug']) }}"
+                                   style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;background:#fff;border:1px solid #d6e4f7;border-radius:20px;text-decoration:none;color:#1a1a2e;font-size:0.85rem;">
+                                    <i class="bi bi-briefcase"></i>{{ $jl['name'] }} <span class="text-muted">{{ $jl['count'] }}件</span>
                                 </a>
                             @endforeach
                         </div>
@@ -290,6 +346,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <i class="bi bi-info-circle-fill text-primary me-1"></i>
                         @if(($currentJobType ?? null) && $currentArea)
                             {{ $currentArea->name }}で{{ $currentJobType->name }}の仕事を探す
+                        @elseif($currentJobType ?? null)
+                            沖縄で{{ $currentJobType->name }}の仕事を探す
                         @elseif($currentArea)
                             {{ $currentArea->name }}の介護・福祉の仕事
                         @else
@@ -299,6 +357,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     @if(($currentJobType ?? null) && $currentArea)
                         <p>沖縄県{{ $currentArea->name }}で{{ $currentJobType->name }}として働ける求人を掲載しています。{{ $currentArea->name }}は{{ $currentArea->region }}エリアに位置し、地域密着型の施設から中規模施設まで多様な職場があります。通勤圏内で{{ $currentJobType->name }}の仕事を探している方におすすめのエリアです。</p>
                         <p>正社員・パート・契約社員など雇用形態も選べます。給与や勤務条件から絞り込んで、自分に合った{{ $currentJobType->name }}の求人を見つけましょう。</p>
+                    @elseif($currentJobType ?? null)
+                        <p>沖縄県内の{{ $currentJobType->name }}の求人を、那覇・南部・中部・北部・離島の市町村からまとめて探せます。市町村ごとの件数から、通いやすい地域の求人に絞り込むこともできます。</p>
+                        <p>正社員・パート・契約社員など雇用形態も選べます。自分に合った{{ $currentJobType->name }}の求人を見つけましょう。</p>
                     @elseif($currentArea)
                         <p>{{ $currentArea->name }}は沖縄県{{ $currentArea->region }}エリアに位置し、介護・福祉施設の求人が多く掲載されています。地域に根ざした職場で働きたい方に向けた求人を探せます。</p>
                     @else

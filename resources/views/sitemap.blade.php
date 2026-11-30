@@ -27,6 +27,15 @@
     </url>
     @endforeach
 
+    {{-- 沖縄全体×職種ページ (求人がある職種のみ) --}}
+    @foreach($jobTypeSlugs as $jtSlug)
+    <url>
+        <loc>{{ route('seo.jobs.jobtype', $jtSlug) }}</loc>
+        <changefreq>daily</changefreq>
+        <priority>0.8</priority>
+    </url>
+    @endforeach
+
     {{-- エリア×職種別求人ページ (求人が実在する組み合わせのみ) --}}
     @foreach($areaJobTypeCombos as $combo)
     <url>

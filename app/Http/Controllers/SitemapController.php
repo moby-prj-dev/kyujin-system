@@ -45,8 +45,11 @@ class SitemapController extends Controller
             ->distinct()
             ->get();
 
+        // 沖縄全体×職種ページ(求人がある職種のみ)
+        $jobTypeSlugs = $areaJobTypeCombos->pluck('job_type_slug')->unique()->values();
+
         return response()
-            ->view('sitemap', compact('articles', 'areas', 'jobs', 'areaJobTypeCombos'))
+            ->view('sitemap', compact('articles', 'areas', 'jobs', 'areaJobTypeCombos', 'jobTypeSlugs'))
             ->header('Content-Type', 'application/xml');
     }
 }
