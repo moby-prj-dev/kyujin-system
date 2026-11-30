@@ -127,13 +127,23 @@ class SeoJobController extends Controller
             ? $selectedAreas->take(3)->pluck('name')->implode('・') . ($selectedAreas->count() > 3 ? "など{$selectedAreas->count()}エリア" : '')
             : null;
 
-        $pageTitle = $areaLabel
-            ? "{$areaLabel}の介護・福祉求人一覧"
-            : '沖縄の介護・福祉求人一覧';
+        // 職種で絞り込んだときは見出しにも出す(一覧は絞り込まれているのに見出しが「介護・福祉求人」のままだと分かりにくい)
+        $typeNames = ! empty($filterIds['job_type_ids'])
+            ? MasterJobType::whereIn('id', $filterIds['job_type_ids'])->orderBy('sort_order')->pluck('name')
+            : collect();
+        $typeLabel = $typeNames->isNotEmpty()
+            ? $typeNames->take(2)->implode('・') . ($typeNames->count() > 2 ? "など{$typeNames->count()}職種" : '')
+            : null;
+        $subject = $typeLabel ? "{$typeLabel}の求人" : '介護・福祉求人';
+
+        $pageTitle = ($areaLabel ? "{$areaLabel}の" : '沖縄の') . "{$subject}一覧";
 
         $pageDesc = $areaLabel
-            ? "{$areaLabel}で介護・福祉の仕事を探している方向けの求人一覧です。地域の特性に合った求人を掲載しています。"
-            : '沖縄で介護・福祉の仕事を探している方向けの求人一覧です。エリアや職種から自分に合う求人を探せます。';
+            ? "{$areaLabel}で" . ($typeLabel ? "{$typeLabel}の" : '介護・福祉の') . "仕事を探している方向けの求人一覧です。地域の特性に合った求人を掲載しています。"
+            : '沖縄で' . ($typeLabel ? "{$typeLabel}の" : '介護・福祉の') . '仕事を探している方向けの求人一覧です。エリアや職種から自分に合う求人を探せます。';
+
+        // 条件を付けた検索なら、見出しの件数も「条件に合う件数」にする(サイト全体の件数と並ぶと紛らわしい)
+        $isFiltered = $selectedAreas->isNotEmpty() || ! empty(array_diff_key($filterIds, ['appeal_ids' => true]));
 
         $currentJobType = null;
         $stats          = null;
@@ -144,7 +154,7 @@ class SeoJobController extends Controller
 
         return view('seo.jobs.index', compact(
             'jobs', 'currentArea', 'currentJobType', 'areas', 'stats',
-            'pageTitle', 'pageDesc', 'searchConditionIds', 'nearbyJobs', 'jobTypeLinks'
+            'pageTitle', 'pageDesc', 'searchConditionIds', 'nearbyJobs', 'jobTypeLinks', 'isFiltered'
         ));
     }
 
