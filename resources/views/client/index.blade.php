@@ -566,7 +566,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div class="row justify-content-center g-3">
             {{-- ベーシック --}}
             <div class="col-md-5">
-                <div style="background:#fff;border:2px solid #f57c00;border-radius:12px;padding:24px 20px;height:100%;">
+                <div style="background:#fff;border:2px solid #f57c00;border-radius:12px;padding:24px 20px;height:100%;position:relative;">
+                    {{-- 当面はベーシックで掲載を増やす方針(2026-11-30)。スタンダードは応募が増えてきてから --}}
+                    <span style="position:absolute;top:-12px;right:16px;background:#f57c00;color:#fff;font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:4px;">まずはこちら</span>
                     <p style="font-size:0.78rem;color:#e65100;font-weight:800;margin-bottom:4px;letter-spacing:.06em;">BASIC PLAN</p>
                     <h3 style="font-size:1.35rem;font-weight:900;color:#1a1a2e;margin:0 0 12px;">ベーシック</h3>
                     <p style="font-size:2.2rem;font-weight:900;color:#e65100;margin:0;line-height:1;">¥0<span style="font-size:1rem;color:#888;font-weight:600;">/月</span></p>
@@ -583,7 +585,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             {{-- スタンダード --}}
             <div class="col-md-5">
                 <div style="background:linear-gradient(135deg,#e3f2fd,#f0f7ff);border:2px solid #1a73e8;border-radius:12px;padding:24px 20px;height:100%;position:relative;">
-                    <span style="position:absolute;top:-12px;right:16px;background:#1a73e8;color:#fff;font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:4px;">おすすめ</span>
                     <p style="font-size:0.78rem;color:#1a73e8;font-weight:800;margin-bottom:4px;letter-spacing:.06em;">STANDARD PLAN</p>
                     <h3 style="font-size:1.35rem;font-weight:900;color:#1a1a2e;margin:0 0 12px;">スタンダード</h3>
                     <p style="font-size:2.2rem;font-weight:900;color:#1a73e8;margin:0;line-height:1;">¥3,000<span style="font-size:1rem;color:#888;font-weight:600;">/月</span></p>
