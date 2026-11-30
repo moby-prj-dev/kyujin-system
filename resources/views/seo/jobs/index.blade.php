@@ -315,7 +315,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 @endif
                 {{-- 沖縄全体の一覧・職種ページなら、沖縄全体×職種ページへのリンク網(内部リンク) --}}
                 @if(! $currentArea && !empty($jobTypeLinks))
-                    <div class="seo-supplement mt-4">
+                    <div class="seo-supplement mt-4" id="jobtype-links">
                         <h3><i class="bi bi-tags-fill text-primary me-1"></i>{{ ($currentJobType ?? null) ? '他の職種の求人（沖縄全体）' : '職種から沖縄の求人を探す' }}</h3>
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             @foreach($jobTypeLinks as $jl)

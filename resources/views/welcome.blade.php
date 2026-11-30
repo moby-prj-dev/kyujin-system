@@ -406,6 +406,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
 </section>
 
+{{-- ③-a 職種から探す(沖縄全体×職種ページへの入口) --}}
+@if(!empty($jobTypeLinks))
+<section class="jobtype-section">
+    <div class="container">
+        <p class="articles-section__eyebrow">SEARCH BY JOB</p>
+        <div class="d-flex justify-content-between align-items-end mb-3">
+            <h2 class="articles-section__heading mb-0">職種から沖縄の求人を探す</h2>
+            <a href="{{ route('seo.jobs.okinawa') }}#jobtype-links" class="articles-section__more">
+                すべての職種 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        <div class="jobtype-links">
+            @foreach(array_slice($jobTypeLinks, 0, 12) as $jl)
+                <a href="{{ route('seo.jobs.jobtype', $jl['slug']) }}" class="jobtype-link">
+                    <span class="jobtype-link__name">{{ $jl['name'] }}</span>
+                    <span class="jobtype-link__count">{{ number_format($jl['count']) }}件</span>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- ③-b お役立ち記事 --}}
 @if($articles->isNotEmpty())
 <section class="articles-section">

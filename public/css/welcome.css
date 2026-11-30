@@ -669,6 +669,24 @@ body {
 /* =====================
    お役立ち記事
 ===================== */
+/* 職種から探す */
+.jobtype-section { background: #fff; padding: 48px 0; border-top: 1px solid #e5e9f0; }
+.jobtype-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.jobtype-link {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 12px 14px; background: #f8fafc; border: 1.5px solid var(--color-border); border-radius: 10px;
+    text-decoration: none; color: var(--color-text); transition: .15s;
+}
+.jobtype-link:hover { border-color: var(--color-primary); background: #f0f6ff; }
+.jobtype-link__name { font-weight: 700; font-size: 0.9rem; line-height: 1.4; }
+.jobtype-link__count { flex-shrink: 0; font-size: 0.8rem; color: var(--color-primary); font-weight: 700; }
+@media (max-width: 575.98px) {
+    .jobtype-section { padding: 32px 0; }
+    .jobtype-links { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .jobtype-link { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; }
+    .jobtype-link__name { font-size: 0.84rem; }
+}
+
 .articles-section {
     background: #f8fafc;
     padding: 56px 0;

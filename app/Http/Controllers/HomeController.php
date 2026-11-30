@@ -45,6 +45,9 @@ class HomeController extends Controller
 
         [$areaJobCounts, $regionJobCounts] = $this->areaJobCounts();
 
+        // 「職種から探す」: 沖縄全体×職種ページへのリンク(件数の多い順)
+        $jobTypeLinks = \App\Support\JobTypeLinks::get();
+
         return view('welcome', compact(
             'areasByRegion',
             'areaJobCounts',
@@ -53,7 +56,8 @@ class HomeController extends Controller
             'employmentTypes',
             'conditionsByCategory',
             'articles',
-            'featuredJobs'
+            'featuredJobs',
+            'jobTypeLinks'
         ));
     }
 
