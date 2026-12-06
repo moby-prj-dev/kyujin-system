@@ -116,6 +116,12 @@ body {
 .apply-icon-form { background: var(--soft); color: var(--primary); }
 .apply-method-title { font-weight: 700; color: #222; margin-bottom: 2px; }
 .apply-method-desc  { color: #666; font-size: 0.82rem; }
+.apply-flow { margin-top: 0.9rem; background: #f8f9fb; border-radius: 10px; padding: 0.8rem 1rem; }
+.apply-flow-title { font-weight: 700; color: #222; font-size: 0.88rem; margin-bottom: 0.4rem; }
+.apply-flow ol { margin: 0; padding-left: 1.3rem; color: #555; font-size: 0.84rem; line-height: 1.7; }
+
+/* 応募のときに確認されること */
+.screener-list { margin: 0; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.8; color: #333; }
 
 /* 固定CTAバー */
 .cta-bar {

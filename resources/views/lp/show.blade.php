@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="{{ url('/images/ogp.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/css/lp.css">
+    <link rel="stylesheet" href="/css/lp.css?v=20261206">
     @php
         $empTypeMap = ['正社員' => 'FULL_TIME', 'パート' => 'PART_TIME', '契約社員' => 'CONTRACTOR', '派遣社員' => 'TEMPORARY'];
         $empTypesSchema = $job->jobEmploymentTypes->map(fn($e) => $empTypeMap[$e->employmentType->name] ?? 'OTHER')->values()->toArray();
@@ -263,11 +263,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
         @endif
 
-        @if($job->lp_tags && count($job->lp_tags) > 0)
+        @php
+            // 勤務条件・職種にすでに出ている項目は、アピールポイントに重ねて出さない
+            $shownNames = $job->jobConditions->map(fn($jc) => $jc->condition?->name)
+                ->merge($job->jobJobTypes->map(fn($j) => $j->jobType?->name))
+                ->filter()->all();
+            $appealTags = array_values(array_diff($job->lp_tags ?? [], $shownNames));
+        @endphp
+        @if(count($appealTags) > 0)
         <div class="section-card">
             <div class="section-title"><i class="bi bi-star-fill"></i> アピールポイント</div>
             <div class="tag-list">
-                @foreach($job->lp_tags as $tag)
+                @foreach($appealTags as $tag)
                     <span class="tag-item tag-appeal">{{ $tag }}</span>
                 @endforeach
             </div>
@@ -278,6 +285,23 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div class="section-card">
             <div class="section-title"><i class="bi bi-file-text"></i> 仕事内容・詳細</div>
             <div class="seo-body-text">{{ $job->description_generated }}</div>
+        </div>
+        @endif
+
+        @php
+            $screenerTexts = collect($job->screener_questions ?? [])
+                ->map(fn($q) => trim((string) ($q['q'] ?? '')))->filter()->values();
+        @endphp
+        @if($job->source !== 'hellowork' && $screenerTexts->isNotEmpty())
+        {{-- 応募フォーム・LINEで聞かれる質問を先に見せる(応募できる人かどうか、応募前にわかるように) --}}
+        <div class="section-card">
+            <div class="section-title"><i class="bi bi-clipboard-check"></i> 応募のときに確認されること</div>
+            <p class="mb-2" style="font-size:0.85rem;color:#666;">応募の際に、事業所から次のことを質問されます。</p>
+            <ul class="screener-list">
+                @foreach($screenerTexts as $text)
+                <li>{{ $text }}</li>
+                @endforeach
+            </ul>
         </div>
         @endif
 
@@ -301,6 +325,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <div class="apply-method-title">フォームで応募する</div>
                     <div class="apply-method-desc">お名前・電話番号を入力するだけで応募完了。LINEを使わない方にも対応しています。</div>
                 </div>
+            </div>
+            <div class="apply-flow">
+                <div class="apply-flow-title">応募したあとの流れ</div>
+                <ol>
+                    <li>LINEかフォームで応募（お名前と電話番号を送ります）</li>
+                    <li>事業所の担当者から、お電話などで連絡があります</li>
+                    <li>面接の日程などを相談します。勤務時間やお休みなど、気になることはこのときに聞けます</li>
+                </ol>
             </div>
             <p class="mb-0 mt-3" style="font-size:0.78rem;color:#aaa;text-align:center;">
                 <i class="bi bi-shield-check me-1"></i>応募は無料です。個人情報は適切に管理されます。
