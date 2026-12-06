@@ -999,21 +999,21 @@ document.getElementById('applicantList')?.addEventListener('hide.bs.collapse', f
     <div class="mb-3">
         <label class="form-label small">勤務時間 <small class="text-muted fw-normal">任意・500文字以内</small></label>
         <textarea name="work_hours" class="form-control @error('work_hours') is-invalid @enderror"
-                  rows="2" maxlength="500"
+                  rows="3" maxlength="500"
                   placeholder="例：8:30〜17:30（休憩60分）／シフト制（早番 7:00〜16:00・遅番 10:00〜19:00）">{{ old('work_hours', $job->work_hours) }}</textarea>
         @error('work_hours') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
     <div class="mb-3">
         <label class="form-label small">休日・休暇 <small class="text-muted fw-normal">任意・500文字以内</small></label>
         <textarea name="holidays" class="form-control @error('holidays') is-invalid @enderror"
-                  rows="2" maxlength="500"
+                  rows="3" maxlength="500"
                   placeholder="例：週休2日（シフト制）・年間休日110日・有給休暇あり">{{ old('holidays', $job->holidays) }}</textarea>
         @error('holidays') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
     <div class="mb-3">
         <label class="form-label small">応募資格 <small class="text-muted fw-normal">任意・500文字以内</small></label>
         <textarea name="requirements" class="form-control @error('requirements') is-invalid @enderror"
-                  rows="2" maxlength="500"
+                  rows="3" maxlength="500"
                   placeholder="例：介護福祉士または実務者研修（必須）・普通自動車免許（AT限定可）・ブランクのある方も歓迎">{{ old('requirements', $job->requirements) }}</textarea>
         @error('requirements') <div class="invalid-feedback">{{ $message }}</div> @enderror
     </div>
