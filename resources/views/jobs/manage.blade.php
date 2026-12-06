@@ -994,6 +994,32 @@ document.getElementById('applicantList')?.addEventListener('hide.bs.collapse', f
 </div>
 
 <div class="mb-3">
+    <div class="form-label fw-bold mb-1">勤務時間・休日・応募資格 <small class="text-muted fw-normal">（任意）</small></div>
+    <p class="text-muted small mb-2">求職者が応募の前に、まず確かめる項目です。書いておくと応募につながりやすくなります。</p>
+    <div class="mb-3">
+        <label class="form-label small">勤務時間 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="work_hours" class="form-control @error('work_hours') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：8:30〜17:30（休憩60分）／シフト制（早番 7:00〜16:00・遅番 10:00〜19:00）">{{ old('work_hours', $job->work_hours) }}</textarea>
+        @error('work_hours') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+    <div class="mb-3">
+        <label class="form-label small">休日・休暇 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="holidays" class="form-control @error('holidays') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：週休2日（シフト制）・年間休日110日・有給休暇あり">{{ old('holidays', $job->holidays) }}</textarea>
+        @error('holidays') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+    <div class="mb-3">
+        <label class="form-label small">応募資格 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="requirements" class="form-control @error('requirements') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：介護福祉士または実務者研修（必須）・普通自動車免許（AT限定可）・ブランクのある方も歓迎">{{ old('requirements', $job->requirements) }}</textarea>
+        @error('requirements') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+</div>
+
+<div class="mb-3">
     <label class="form-label fw-bold">自由記述 <small class="text-muted fw-normal">（任意）</small></label>
     <textarea name="free_text" class="form-control @error('free_text') is-invalid @enderror"
               rows="6" placeholder="求人に関する補足情報など、自由にご記入ください。">{{ old('free_text', $job->free_text ?? $job->description_generated) }}</textarea>

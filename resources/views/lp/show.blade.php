@@ -57,6 +57,8 @@
                 'addressCountry'  => 'JP',
             ]],
         ];
+        if (filled($job->work_hours)) $schema['workHours'] = mb_substr($job->work_hours, 0, 200);
+        if (filled($job->requirements)) $schema['qualifications'] = mb_substr($job->requirements, 0, 300);
         if ($job->expires_at) $schema['validThrough'] = $job->expires_at->toIso8601String();
         if ($job->salary_type && $job->salary_min) {
             $salaryValue = ['@' . 'type' => 'QuantitativeValue', 'minValue' => $job->salary_min, 'unitText' => $salaryUnitMap[$job->salary_type] ?? 'MONTH'];
@@ -250,6 +252,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <span class="info-value">{{ $empNames }}</span>
             </div>
             @endif
+            @if(filled($job->work_hours))
+            <div class="info-row">
+                <span class="info-label"><i class="bi bi-clock me-1 text-primary"></i>勤務時間</span>
+                <span class="info-value" style="white-space:pre-line;">{{ $job->work_hours }}</span>
+            </div>
+            @endif
+            @if(filled($job->holidays))
+            <div class="info-row">
+                <span class="info-label"><i class="bi bi-calendar-check me-1 text-primary"></i>休日・休暇</span>
+                <span class="info-value" style="white-space:pre-line;">{{ $job->holidays }}</span>
+            </div>
+            @endif
+            @if(filled($job->requirements))
+            <div class="info-row">
+                <span class="info-label"><i class="bi bi-patch-check me-1 text-primary"></i>応募資格</span>
+                <span class="info-value" style="white-space:pre-line;">{{ $job->requirements }}</span>
+            </div>
+            @endif
         </div>
 
         @if($job->jobConditions->isNotEmpty())
@@ -292,8 +312,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             $screenerTexts = collect($job->screener_questions ?? [])
                 ->map(fn($q) => trim((string) ($q['q'] ?? '')))->filter()->values();
         @endphp
-        @if($job->source !== 'hellowork' && $screenerTexts->isNotEmpty())
-        {{-- 応募フォーム・LINEで聞かれる質問を先に見せる(応募できる人かどうか、応募前にわかるように) --}}
+        @if($job->source !== 'hellowork' && $screenerTexts->isNotEmpty() && blank($job->requirements))
+        {{-- 応募フォーム・LINEで聞かれる質問を先に見せる(応募できる人かどうか、応募前にわかるように)。応募資格が書かれている求人では、そちらを出すので出さない --}}
         <div class="section-card">
             <div class="section-title"><i class="bi bi-clipboard-check"></i> 応募のときに確認されること</div>
             <p class="mb-2" style="font-size:0.85rem;color:#666;">応募の際に、事業所から次のことを質問されます。</p>

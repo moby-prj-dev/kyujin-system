@@ -141,6 +141,9 @@ class JobController extends Controller
                 'salary_min'               => $request->salary_min,
                 'salary_max'               => $request->salary_max ?: null,
                 'salary_note'              => $request->salary_note,
+                'work_hours'               => $request->work_hours,
+                'holidays'                 => $request->holidays,
+                'requirements'             => $request->requirements,
                 'photo_path'               => $photoPath,
                 'title'                    => $request->filled('title') ? $request->title : '（生成中）',
                 'screener_questions'       => empty($screenerQuestions) ? null : $screenerQuestions,
@@ -336,6 +339,9 @@ class JobController extends Controller
             'salary_min'         => ['required', 'integer', 'min:1'],
             'salary_max'         => ['nullable', 'integer', 'min:1', 'gte:salary_min'],
             'salary_note'        => ['nullable', 'string', 'max:500'],
+            'work_hours'         => ['nullable', 'string', 'max:500'],
+            'holidays'           => ['nullable', 'string', 'max:500'],
+            'requirements'       => ['nullable', 'string', 'max:500'],
             'photo'              => ['nullable', 'image', 'max:5120'],
         ]);
 
@@ -356,6 +362,9 @@ class JobController extends Controller
                 'salary_min'   => $request->salary_min,
                 'salary_max'   => $request->salary_max ?: null,
                 'salary_note'  => $request->salary_note,
+                'work_hours'   => $request->work_hours,
+                'holidays'     => $request->holidays,
+                'requirements' => $request->requirements,
                 'photo_path'   => $photoPath,
             ]);
 

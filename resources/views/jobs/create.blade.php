@@ -274,6 +274,33 @@
     </div>
 </div>
 
+{{-- 勤務時間・休日・応募資格 --}}
+<div class="form-section">
+    <h5>勤務時間・休日・応募資格 <small class="text-muted fw-normal">（任意）</small></h5>
+    <p class="text-muted small mb-3">求職者が応募の前に、まず確かめる項目です。書いておくと応募につながりやすくなります。わかる範囲でご記入ください。</p>
+    <div class="mb-3">
+        <label class="form-label small fw-bold">勤務時間 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="work_hours" class="form-control @error('work_hours') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：8:30〜17:30（休憩60分）／シフト制（早番 7:00〜16:00・遅番 10:00〜19:00）">{{ old('work_hours') }}</textarea>
+        @error('work_hours') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+    <div class="mb-3">
+        <label class="form-label small fw-bold">休日・休暇 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="holidays" class="form-control @error('holidays') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：週休2日（シフト制）・年間休日110日・有給休暇あり">{{ old('holidays') }}</textarea>
+        @error('holidays') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+    <div class="mb-3">
+        <label class="form-label small fw-bold">応募資格 <small class="text-muted fw-normal">任意・500文字以内</small></label>
+        <textarea name="requirements" class="form-control @error('requirements') is-invalid @enderror"
+                  rows="2" maxlength="500"
+                  placeholder="例：介護福祉士または実務者研修（必須）・普通自動車免許（AT限定可）・ブランクのある方も歓迎">{{ old('requirements') }}</textarea>
+        @error('requirements') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+</div>
+
 {{-- 自由記述 --}}
 <div class="form-section">
     <h5>求人本文 <small class="text-muted fw-normal">（任意・2000文字以内）</small></h5>
