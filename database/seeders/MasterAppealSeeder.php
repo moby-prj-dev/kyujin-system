@@ -24,7 +24,7 @@ class MasterAppealSeeder extends Seeder
             ['category' => '属性歓迎系', 'name' => '男性活躍中',           'slug' => 'male_active',            'question_text' => '男性スタッフが多数活躍中です！'],
             ['category' => '属性歓迎系', 'name' => '女性活躍中',           'slug' => 'female_active',          'question_text' => '女性スタッフが多数活躍中です！'],
             ['category' => '属性歓迎系', 'name' => 'Wワーク歓迎',          'slug' => 'double_work',            'question_text' => '他のお仕事との掛け持ちをご希望ですか？'],
-            ['category' => '属性歓迎系', 'name' => '副業OK',               'slug' => 'side_job_ok',            'question_text' => '副業・兼業をご希望ですか？'],
+            ['category' => '属性歓迎系', 'name' => '副業・WワークOK',      'slug' => 'side_job_ok',            'question_text' => '副業・兼業をご希望ですか？'],
             // 収入・待遇系
             ['category' => '収入・待遇系', 'name' => '高時給',             'slug' => 'high_wage',              'question_text' => '高時給でしっかり稼ぎたいですか？'],
             ['category' => '収入・待遇系', 'name' => '日払いOK',           'slug' => 'daily_pay',              'question_text' => '日払いでのお支払いを希望しますか？'],
@@ -39,7 +39,7 @@ class MasterAppealSeeder extends Seeder
             ['category' => '職場環境系', 'name' => '研修充実',            'slug' => 'good_training',          'question_text' => '充実した研修制度のある職場を希望しますか？'],
             ['category' => '職場環境系', 'name' => 'マニュアルあり',      'slug' => 'manual_provided',        'question_text' => 'マニュアルが整備された職場を希望しますか？'],
             ['category' => '職場環境系', 'name' => 'チームワーク重視',    'slug' => 'teamwork',               'question_text' => 'チームワークを大切にした職場環境を希望しますか？'],
-            ['category' => '職場環境系', 'name' => 'アットホームな職場',  'slug' => 'home_like',              'question_text' => 'アットホームな雰囲気の職場を希望しますか？'],
+            ['category' => '職場環境系', 'name' => '少人数でアットホームな職場', 'slug' => 'home_like',              'question_text' => 'アットホームな雰囲気の職場を希望しますか？'],
             ['category' => '職場環境系', 'name' => 'スタッフ定着率高い',  'slug' => 'high_retention',         'question_text' => 'スタッフが長く働き続けられる職場環境を希望しますか？'],
             ['category' => '職場環境系', 'name' => '新規オープン施設',    'slug' => 'new_facility',           'question_text' => '新しい施設で一からチームを作りたいですか？'],
             ['category' => '職場環境系', 'name' => '少人数職場',          'slug' => 'small_team',             'question_text' => '少人数でアットホームな環境を希望しますか？'],
@@ -48,7 +48,8 @@ class MasterAppealSeeder extends Seeder
         foreach ($appeals as $i => $appeal) {
             DB::table('master_appeals')->insertOrIgnore(array_merge($appeal, [
                 'sort_order' => $i + 1,
-                'is_active'  => true,
+                // 2026-12-10 に似た項目をまとめた際、まとめられた側は非表示
+                'is_active'  => ! in_array($appeal['slug'], ['long_blank_ok', 'double_work', 'small_team', 'initial_training_support', 'practical_training_support'], true),
                 'created_at' => now(),
             ]));
         }

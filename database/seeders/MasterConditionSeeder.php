@@ -45,7 +45,8 @@ class MasterConditionSeeder extends Seeder
         foreach ($conditions as $i => $condition) {
             DB::table('master_conditions')->insertOrIgnore(array_merge($condition, [
                 'sort_order' => $i + 1,
-                'is_active'  => true,
+                // 2026-12-10 に似た項目をまとめた際、まとめられた側・重複は非表示
+                'is_active'  => ! in_array($condition['slug'], ['mycar_commute', 'four_hours_day', 'bike_commute', 'license_support'], true),
                 'created_at' => now(),
             ]));
         }
