@@ -28,6 +28,16 @@
             平日10:00〜18:00の間に担当者よりご連絡いたします。
         </p>
 
+        {{-- フォームを書くより電話で気軽に聞きたい方向け(チラシを見た事業所の方など) --}}
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-4 p-3 rounded" style="background:#f3f7ff;border:1px solid #dbe6ff;">
+            <div style="font-size:0.88rem;line-height:1.7;">
+                <div class="fw-bold mb-1"><i class="bi bi-telephone-fill text-primary me-1"></i>お電話でもどうぞ</div>
+                <a href="tel:07064019492" class="fw-bold" style="font-size:1.15rem;">070-6401-9492</a>
+                <span class="text-muted small ms-1">平日10:00〜18:00（土日祝休）</span>
+                <div class="text-muted small mt-1">掲載のご相談など、ちょっとしたご質問でもお気軽にお電話ください。</div>
+            </div>
+        </div>
+
         @if(session('success'))
             <div class="alert alert-success">
                 <i class="bi bi-check-circle me-1"></i>{{ session('success') }}
@@ -106,7 +116,7 @@
 
     <div class="text-center mt-3">
         <p class="text-muted small mb-2">
-            ※ お電話でのお問い合わせをご希望の方は、<a href="{{ route('company') }}">運営者情報ページ</a>をご確認ください。
+            運営者の情報は<a href="{{ route('company') }}">運営者情報ページ</a>をご覧ください。
         </p>
         <a href="/" class="text-muted small"><i class="bi bi-arrow-left me-1"></i>トップページへ戻る</a>
     </div>
