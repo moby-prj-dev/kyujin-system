@@ -309,14 +309,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         @endif
 
         @php
+            // 「はい・いいえ」の質問(資格・免許など、応募できるかの確認)だけを出す。入社時期など自由に書く質問は応募のときだけ聞く
             $screenerTexts = collect($job->screener_questions ?? [])
+                ->filter(fn($q) => ($q['type'] ?? 'yesno') === 'yesno')
                 ->map(fn($q) => trim((string) ($q['q'] ?? '')))->filter()->values();
         @endphp
         @if($job->source !== 'hellowork' && $screenerTexts->isNotEmpty() && blank($job->requirements))
         {{-- 応募フォーム・LINEで聞かれる質問を先に見せる(応募できる人かどうか、応募前にわかるように)。応募資格が書かれている求人では、そちらを出すので出さない --}}
         <div class="section-card">
-            <div class="section-title"><i class="bi bi-clipboard-check"></i> 応募のときに確認されること</div>
-            <p class="mb-2" style="font-size:0.85rem;color:#666;">応募の際に、事業所から次のことを質問されます。</p>
+            <div class="section-title"><i class="bi bi-clipboard-check"></i> 応募の前にご確認ください</div>
+            <p class="mb-2" style="font-size:0.85rem;color:#666;">応募の際に、次のことをお聞きします。</p>
             <ul class="screener-list">
                 @foreach($screenerTexts as $text)
                 <li>{{ $text }}</li>
