@@ -193,5 +193,12 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// スマホで選んだカテゴリのボタンが画面の外に隠れないよう、横スクロールの位置を合わせる
+(function () {
+    var nav = document.querySelector('.cat-filter'), el = nav && nav.querySelector('a.active');
+    if (el) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+})();
+</script>
 </body>
 </html>
