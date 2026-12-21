@@ -11,13 +11,27 @@ use Illuminate\Support\Facades\DB;
 
 class ContentArticleController extends Controller
 {
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
-        $articles = ContentArticle::published()
-            ->orderByDesc('published_at')
-            ->paginate(12);
+        // ?category=practical のようにカテゴリで絞り込む(知らない値は「すべて」扱い)
+        $category = $request->query('category');
+        if (! is_string($category) || ! array_key_exists($category, ContentArticle::CATEGORIES)) {
+            $category = null;
+        }
 
-        return view('articles.index', compact('articles'));
+        $articles = ContentArticle::published()
+            ->when($category, fn($q) => $q->where('category', $category))
+            ->orderByDesc('published_at')
+            ->paginate(12)
+            ->withQueryString();
+
+        $categoryCounts = ContentArticle::published()
+            ->selectRaw('category, count(*) as n')
+            ->groupBy('category')
+            ->pluck('n', 'category')
+            ->all();
+
+        return view('articles.index', compact('articles', 'category', 'categoryCounts'));
     }
 
     public function show(string $slug)

@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>介護・福祉お役立ち情報【沖縄エリア対応】｜Care Entry</title>
+    @php
+        $categoryMeta  = \App\Models\ContentArticle::CATEGORIES;
+        $categoryLabel = $category ? $categoryMeta[$category]['label'] : null;
+    @endphp
+    <title>{{ $categoryLabel ? $categoryLabel . 'の記事一覧｜介護・福祉お役立ち情報【沖縄】' : '介護・福祉お役立ち情報【沖縄エリア対応】' }}{{ $articles->currentPage() > 1 ? '（' . $articles->currentPage() . 'ページ目）' : '' }}｜Care Entry</title>
     <meta name="description" content="介護・福祉業界の仕事情報。職種別の仕事内容・給与相場、介護資格の取り方、未経験からの就職など、求職者向けの情報をまとめています(対応エリア:沖縄県)。">
-    <link rel="canonical" href="{{ url()->current() }}">
+    <link rel="canonical" href="{{ route('articles.index', array_filter(['category' => $category, 'page' => $articles->currentPage() > 1 ? $articles->currentPage() : null])) }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
@@ -54,6 +58,17 @@
         .category-label--qualification { background: #f3e5f5; color: #6a1b9a; }
         .category-label--beginner    { background: #e0f7fa; color: #00695c; }
         .category-label--practical   { background: #fff8e1; color: #8d6e00; }
+
+        /* カテゴリの絞り込みボタン(スマホは横にスクロール) */
+        .cat-filter { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 20px; -webkit-overflow-scrolling: touch; }
+        .cat-filter a {
+            flex: 0 0 auto; font-size: 0.82rem; font-weight: 700; text-decoration: none;
+            padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--color-border);
+            background: #fff; color: var(--color-text); white-space: nowrap;
+        }
+        .cat-filter a:hover { border-color: var(--color-primary); color: var(--color-primary); }
+        .cat-filter a.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+        .cat-filter .cnt { font-weight: 400; opacity: .75; margin-left: 4px; font-size: 0.75rem; }
 
         .article-card {
             background: #fff; border-radius: 12px; border: 1.5px solid var(--color-border);
@@ -103,7 +118,12 @@
     <div class="container">
         <p style="font-size:0.78rem;opacity:.8;margin-bottom:10px;">
             <a href="{{ route('home') }}" style="color:rgba(255,255,255,.8);text-decoration:none;">ホーム</a>
-            <span class="mx-1">›</span>お役立ち情報
+            <span class="mx-1">›</span>
+            @if($categoryLabel)
+                <a href="{{ route('articles.index') }}" style="color:rgba(255,255,255,.8);text-decoration:none;">お役立ち情報</a><span class="mx-1">›</span>{{ $categoryLabel }}
+            @else
+                お役立ち情報
+            @endif
         </p>
         <h1 class="art-header__title">介護・福祉お役立ち情報【沖縄エリア対応】</h1>
         <p class="art-header__desc">職種別の仕事内容・給与相場、資格取得、未経験からの就職など、求職者向けの情報をまとめています。</p>
@@ -113,16 +133,15 @@
 <div class="art-main">
     <div class="container">
 
-        @php
-        $categoryMeta = [
-            'industry'      => ['label' => '業界情報',    'icon' => 'bi-bar-chart-fill'],
-            'job_type'      => ['label' => '職種別情報',  'icon' => 'bi-briefcase-fill'],
-            'area'          => ['label' => 'エリア情報',  'icon' => 'bi-geo-alt-fill'],
-            'qualification' => ['label' => '資格・研修',  'icon' => 'bi-award-fill'],
-            'beginner'      => ['label' => '未経験・転職','icon' => 'bi-person-plus-fill'],
-            'practical'     => ['label' => '介護・福祉の仕事術','icon' => 'bi-lightbulb-fill'],
-        ];
-        @endphp
+        <nav class="cat-filter" aria-label="カテゴリで絞り込む">
+            <a href="{{ route('articles.index') }}" class="{{ $category ? '' : 'active' }}">すべて<span class="cnt">{{ array_sum($categoryCounts) }}</span></a>
+            @foreach($categoryMeta as $key => $meta)
+                @if(($categoryCounts[$key] ?? 0) > 0)
+                <a href="{{ route('articles.index', ['category' => $key]) }}" class="{{ $category === $key ? 'active' : '' }}"><i class="{{ $meta['icon'] }} me-1"></i>{{ $meta['label'] }}<span class="cnt">{{ $categoryCounts[$key] }}</span></a>
+                @endif
+            @endforeach
+        </nav>
+
 
         @if($articles->isEmpty())
             <div class="text-center py-5 text-muted">
