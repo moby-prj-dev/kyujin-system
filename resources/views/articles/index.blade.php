@@ -59,16 +59,11 @@
         .category-label--beginner    { background: #e0f7fa; color: #00695c; }
         .category-label--practical   { background: #fff8e1; color: #8d6e00; }
 
-        /* カテゴリの絞り込みボタン(スマホは横にスクロール) */
-        .cat-filter { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 20px; -webkit-overflow-scrolling: touch; }
-        .cat-filter a {
-            flex: 0 0 auto; font-size: 0.82rem; font-weight: 700; text-decoration: none;
-            padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--color-border);
-            background: #fff; color: var(--color-text); white-space: nowrap;
-        }
-        .cat-filter a:hover { border-color: var(--color-primary); color: var(--color-primary); }
-        .cat-filter a.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-        .cat-filter .cnt { font-weight: 400; opacity: .75; margin-left: 4px; font-size: 0.75rem; }
+        /* カテゴリの絞り込み(ドロップダウン) */
+        .cat-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .cat-filter__label { font-size: 0.85rem; font-weight: 700; color: var(--color-muted); white-space: nowrap; margin: 0; }
+        .cat-filter__select { max-width: 320px; font-size: 0.92rem; font-weight: 700; border-radius: 10px; border: 1.5px solid var(--color-border); }
+        .cat-filter__select:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(26,115,232,.15); }
 
         .article-card {
             background: #fff; border-radius: 12px; border: 1.5px solid var(--color-border);
@@ -133,14 +128,19 @@
 <div class="art-main">
     <div class="container">
 
-        <nav class="cat-filter" aria-label="カテゴリで絞り込む">
-            <a href="{{ route('articles.index') }}" class="{{ $category ? '' : 'active' }}">すべて<span class="cnt">{{ array_sum($categoryCounts) }}</span></a>
-            @foreach($categoryMeta as $key => $meta)
-                @if(($categoryCounts[$key] ?? 0) > 0)
-                <a href="{{ route('articles.index', ['category' => $key]) }}" class="{{ $category === $key ? 'active' : '' }}"><i class="{{ $meta['icon'] }} me-1"></i>{{ $meta['label'] }}<span class="cnt">{{ $categoryCounts[$key] }}</span></a>
-                @endif
-            @endforeach
-        </nav>
+        <form method="get" action="{{ route('articles.index') }}" class="cat-filter">
+            <label for="cat-select" class="cat-filter__label"><i class="bi bi-funnel me-1"></i>カテゴリ</label>
+            <select id="cat-select" name="category" class="form-select cat-filter__select"
+                    onchange="if (this.value) { this.form.submit(); } else { location.href = '{{ route('articles.index') }}'; }">
+                <option value="" @selected(!$category)>すべて（{{ array_sum($categoryCounts) }}）</option>
+                @foreach($categoryMeta as $key => $meta)
+                    @if(($categoryCounts[$key] ?? 0) > 0)
+                    <option value="{{ $key }}" @selected($category === $key)>{{ $meta['label'] }}（{{ $categoryCounts[$key] }}）</option>
+                    @endif
+                @endforeach
+            </select>
+            <noscript><button type="submit" class="btn btn-outline-primary btn-sm">表示</button></noscript>
+        </form>
 
 
         @if($articles->isEmpty())
@@ -193,12 +193,5 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-// スマホで選んだカテゴリのボタンが画面の外に隠れないよう、横スクロールの位置を合わせる
-(function () {
-    var nav = document.querySelector('.cat-filter'), el = nav && nav.querySelector('a.active');
-    if (el) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
-})();
-</script>
 </body>
 </html>
