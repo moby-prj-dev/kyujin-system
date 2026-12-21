@@ -9,6 +9,15 @@
     <title>{{ $article->title }}｜Care Entry</title>
     <meta name="description" content="{{ $article->meta_description }}">
     <link rel="canonical" href="{{ url()->current() }}">
+    {{-- Facebook・LINE・X でリンクを貼ったときの案内(タイトル・説明・画像) --}}
+    <meta property="og:title" content="{{ $article->h1 ?: $article->title }}">
+    <meta property="og:description" content="{{ $article->meta_description }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:site_name" content="Care Entry（ケアエントリー）">
+    <meta property="og:image" content="{{ url('/images/ogp.png') }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ url('/images/ogp.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
