@@ -159,3 +159,7 @@ body {
 
 /* ハローワーク求人の出どころの案内 */
 .hw-source-note { background: #f4f7fb; border: 1px solid #dbe4ef; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.82rem; line-height: 1.7; color: #4a5568; }
+.hw-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dbe4ef; }
+.hw-owner__label { font-size: 0.75rem; color: #718096; margin-right: 2px; }
+.hw-owner__badge { font-size: 0.72rem; color: #4a5568; text-decoration: none; border: 1px solid #cbd5e0; border-radius: 999px; padding: 2px 10px; background: #fff; white-space: nowrap; }
+.hw-owner__badge:hover { color: #1a73e8; border-color: #1a73e8; }

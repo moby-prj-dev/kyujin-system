@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="{{ url('/images/ogp.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/css/lp.css?v=20261221">
+    <link rel="stylesheet" href="/css/lp.css?v=20261221b">
     @php
         $empTypeMap = ['正社員' => 'FULL_TIME', 'パート' => 'PART_TIME', '契約社員' => 'CONTRACTOR', '派遣社員' => 'TEMPORARY'];
         $empTypesSchema = $job->jobEmploymentTypes->map(fn($e) => $empTypeMap[$e->employmentType->name] ?? 'OTHER')->values()->toArray();
@@ -225,6 +225,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         @if($job->source === 'hellowork')
         <div class="hw-source-note">
             <i class="bi bi-info-circle me-1"></i>この求人は、ハローワークインターネットサービスに公開されている求人情報{{ $job->hw_job_no ? '（求人番号 ' . $job->hw_job_no . '）' : '' }}をもとに掲載しています。内容は変わることがあるため、応募の前にハローワークの求人票で最新の情報をご確認ください。
+            {{-- 事業所の人向け: 直接掲載の案内と、掲載をやめてほしいときの連絡先(控えめなバッジ) --}}
+            <div class="hw-owner">
+                <span class="hw-owner__label">この求人の事業所の方へ</span>
+                <a href="{{ route('client') }}" class="hw-owner__badge">直接掲載について（無料）</a>
+                <a href="{{ route('contact.show', ['subject' => '掲載停止のご依頼' . ($job->hw_job_no ? '（求人番号 ' . $job->hw_job_no . '）' : ''), 'company' => $job->company_name]) }}" class="hw-owner__badge" rel="nofollow">掲載の停止を希望する</a>
+            </div>
         </div>
         @endif
 

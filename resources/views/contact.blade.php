@@ -1,5 +1,12 @@
 @extends('layouts.app')
 @section('title', 'お問い合わせ')
+@php
+    // 求人ページの「掲載の停止を希望する」などから来たとき、件名・会社名を入れておく(?subject=&company=)
+    $prefill = fn(string $k, int $max) => is_string(request()->query($k)) ? mb_substr(request()->query($k), 0, $max) : '';
+@endphp
+@push('head')
+    <link rel="canonical" href="{{ route('contact.show') }}">
+@endpush
 @section('content')
 
 <div class="page-header">
@@ -67,7 +74,7 @@
                 <label for="company" class="form-label">会社名・施設名 <small class="text-muted fw-normal">（任意）</small></label>
                 <input type="text" id="company" name="company"
                        class="form-control @error('company') is-invalid @enderror"
-                       value="{{ old('company') }}" maxlength="200">
+                       value="{{ old('company', $prefill('company', 200)) }}" maxlength="200">
                 @error('company') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
@@ -75,7 +82,7 @@
                 <label for="subject" class="form-label">お問い合わせ件名 <span class="text-danger">*</span></label>
                 <input type="text" id="subject" name="subject"
                        class="form-control @error('subject') is-invalid @enderror"
-                       value="{{ old('subject') }}" required maxlength="200">
+                       value="{{ old('subject', $prefill('subject', 200)) }}" required maxlength="200">
                 @error('subject') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
 
