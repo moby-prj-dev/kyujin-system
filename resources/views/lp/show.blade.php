@@ -36,7 +36,7 @@
     <meta name="twitter:image" content="{{ url('/images/ogp.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="/css/lp.css?v=20261206">
+    <link rel="stylesheet" href="/css/lp.css?v=20261221">
     @php
         $empTypeMap = ['正社員' => 'FULL_TIME', 'パート' => 'PART_TIME', '契約社員' => 'CONTRACTOR', '派遣社員' => 'TEMPORARY'];
         $empTypesSchema = $job->jobEmploymentTypes->map(fn($e) => $empTypeMap[$e->employmentType->name] ?? 'OTHER')->values()->toArray();
@@ -46,7 +46,15 @@
             '@' . 'context'    => 'https://schema.org/',
             '@' . 'type'       => 'JobPosting',
             'title'       => $job->title,
-            'description' => mb_substr(strip_tags($job->description_generated ?? $job->meta_description ?? ''), 0, 500),
+            'description' => $job->source === 'hellowork'
+                // ハローワーク求人: 求人票の仕事の内容・就業時間・休日をそのまま並べる
+                ? mb_substr(collect([
+                    $job->description_generated,
+                    filled($job->work_hours) ? "【就業時間】\n" . $job->work_hours : null,
+                    filled($job->holidays) ? "【休日】\n" . $job->holidays : null,
+                    '※ハローワークインターネットサービスに公開されている求人情報をもとに掲載しています。',
+                  ])->filter()->implode("\n\n"), 0, 1500)
+                : mb_substr(strip_tags($job->description_generated ?? $job->meta_description ?? ''), 0, 500),
             'datePosted'  => $job->created_at->toDateString(),
             'employmentType' => count($empTypesSchema) ? $empTypesSchema : ['OTHER'],
             'hiringOrganization' => ['@' . 'type' => 'Organization', 'name' => $job->company_name],
@@ -214,6 +222,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <img src="{{ asset('storage/' . $job->photo_path) }}" alt="{{ $job->company_name }}" class="job-photo" loading="lazy" width="800" height="450">
         @endif
 
+        @if($job->source === 'hellowork')
+        <div class="hw-source-note">
+            <i class="bi bi-info-circle me-1"></i>この求人は、ハローワークインターネットサービスに公開されている求人情報{{ $job->hw_job_no ? '（求人番号 ' . $job->hw_job_no . '）' : '' }}をもとに掲載しています。内容は変わることがあるため、応募の前にハローワークの求人票で最新の情報をご確認ください。
+        </div>
+        @endif
+
         <div class="section-card">
             <div class="section-title"><i class="bi bi-briefcase-fill"></i> 求人情報</div>
             <div class="info-row">
@@ -303,7 +317,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
         @if($job->description_generated)
         <div class="section-card">
-            <div class="section-title"><i class="bi bi-file-text"></i> 仕事内容・詳細</div>
+            <div class="section-title"><i class="bi bi-file-text"></i> {{ $job->source === 'hellowork' ? '仕事の内容（ハローワーク求人票より）' : '仕事内容・詳細' }}</div>
             <div class="seo-body-text">{{ $job->description_generated }}</div>
         </div>
         @endif

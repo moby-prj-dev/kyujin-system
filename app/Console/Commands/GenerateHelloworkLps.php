@@ -8,15 +8,14 @@ use App\Models\MasterArea;
 use App\Models\MasterCondition;
 use App\Models\MasterEmploymentType;
 use App\Models\MasterJobType;
+use App\Support\HwJobText;
 use Carbon\Carbon;
-use GuzzleHttp\Client;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 
 class GenerateHelloworkLps extends Command
 {
-    protected $signature   = 'hellowork:generate-lps {--limit=5 : 生成するLP件数} {--regenerate : 既存の全HW求人を再生成(--limitを無視して全件対象)}';
-    protected $description = 'ハローワーク求人JSONからAI生成LPを作成する';
+    protected $signature   = 'hellowork:generate-lps {--limit=5 : 作る求人ページの件数} {--regenerate : 既存のHW求人も含めて全件を作り直す(--limitは無視)}';
+    protected $description = 'ハローワーク求人JSONから求人ページを作る(見出し・説明文は求人票の内容だけで作る。AIは使わない)';
 
     private const JSON_PATH = 'scripts/hellowork_okinawa_kaigo.json';
 
@@ -53,20 +52,24 @@ class GenerateHelloworkLps extends Command
                 }
             });
 
-        // 通常モードは既存をスキップ、再生成モードは全件対象
-        if (!$regenerate) {
+        // 通常モードは既存をスキップ、作り直しモードはすでにある求人だけ(新しい求人は通常どおり1日の件数を守って足す)
+        if ($regenerate) {
+            $all = $all->filter(fn($j) => in_array($j['求人番号'] ?? null, $existingNos, true));
+        } else {
             $all = $all->reject(function ($j) use ($existingNos) {
                 $no = $j['求人番号'] ?? null;
                 return $no !== null && in_array($no, $existingNos, true);
             });
         }
 
-        // 取り込まない事業所(掲載停止の依頼・ケアエントリーに直接掲載している事業所)は除く
+        // 取り込まない事業所(掲載停止の依頼・ケアエントリーに直接掲載している事業所)と、
+        // 公開範囲を「ハローワークの求職者に限定」などにしている求人(事業所が一般公開を望んでいない)は除く
         $isExcluded = \App\Models\HwExcludedCompany::matcher();
-        $before = $all->count();
-        $all = $all->reject(fn($j) => $isExcluded($j['事業所名'] ?? ''));
-        if ($before > $all->count()) {
-            $this->line('取り込まない事業所のため除外: ' . ($before - $all->count()) . '件');
+        $skip = fn($j) => $isExcluded($j['事業所名'] ?? '') || ! HwJobText::isPublic($j);
+        $skippedNos = $all->filter($skip)->pluck('求人番号')->filter()->values()->all();
+        $all = $all->reject($skip);
+        if ($skippedNos) {
+            $this->line('取り込まない事業所・公開範囲が限定の求人のため除外: ' . count($skippedNos) . '件');
         }
 
         $all = $all
@@ -86,7 +89,16 @@ class GenerateHelloworkLps extends Command
         $all = $all->values();
 
         if ($regenerate) {
-            $this->info("【再生成モード】全HW求人を対象: {$all->count()}件を処理します(所要3-4時間・Gemini API使用)");
+            $this->info("【作り直しモード】全HW求人を対象: {$all->count()}件を処理します");
+
+            // 載せない求人がすでにサイトに出ていたら隠す
+            $hidden = Job::where('source', 'hellowork')->where('is_admin_hidden', false)
+                ->whereIn('hw_job_no', $skippedNos)->update(['is_admin_hidden' => true]);
+            // ハローワークのデータにもう無い求人は、求人票の内容で作り直せないので隠す(ほとんどは募集終了で、数日中に自動削除される)
+            $jsonNos = collect(json_decode(file_get_contents($path), true))->pluck('求人番号')->filter()->all();
+            $gone = Job::where('source', 'hellowork')->where('is_admin_hidden', false)
+                ->whereNotIn('hw_job_no', $jsonNos)->update(['is_admin_hidden' => true]);
+            $this->line("非表示にした求人: 公開範囲が限定など {$hidden}件 / ハローワークのデータに無い {$gone}件");
         } else {
             $this->info("既存HW求人: " . count($existingNos) . "件 / 今回追加: {$all->count()}件");
         }
@@ -107,18 +119,9 @@ class GenerateHelloworkLps extends Command
             $jobComp  = $data['事業所名'] ?? '(事業所不明)';
             $this->line("生成中: {$jobTitle} / {$jobComp}");
 
-            // Gemini でコンテンツ生成（失敗時はスクレイピングデータでフォールバック）
-            $generated = $this->generateContent($data);
-            if (! $generated) {
-                $this->warn("  → Gemini失敗、フォールバックで作成");
-                $location  = $data['就業場所'] ?? $data['就業都道府県'] ?? '沖縄県';
-                $generated = [
-                    'title'            => "{$location}で{$data['職種']}として働きませんか？",
-                    'seo_title'        => "{$data['事業所名']} {$data['職種']}求人｜{$location}｜Care Entry",
-                    'meta_description' => "{$data['事業所名']}の{$data['職種']}求人。{$location}での勤務。Care Entryで詳細確認。",
-                    'description'      => $data['仕事の内容'] ?? '',
-                ];
-            }
+            $jobType   = $this->matchJobType($jobTypes, $data['職種'] ?? '');
+            $area      = $this->matchArea($areas, $data['就業場所'] ?? '');
+            $generated = HwJobText::build($data, $jobType?->name, $area?->name);
 
             $expiresAt = Carbon::createFromFormat('Y年n月j日', $data['紹介期限日']);
             $hwUrl = 'https://www.hellowork.mhlw.go.jp/kensaku/GECA110010.do'
@@ -128,17 +131,18 @@ class GenerateHelloworkLps extends Command
 
             [$salaryType, $salaryMin, $salaryMax] = $this->parseSalary($data['賃金'] ?? '');
 
-            $isNew = ! Job::where('hw_job_no', $hwJobNo)->exists();
-            $job = Job::updateOrCreate(
-                ['hw_job_no' => $hwJobNo],
-                [
+            $job   = Job::firstOrNew(['hw_job_no' => $hwJobNo]);
+            $isNew = ! $job->exists;
+            $job->fill([
                     'source'               => 'hellowork',
                     'hw_job_url'           => $hwUrl,
                     'company_name'         => mb_substr($data['事業所名'] ?? '', 0, 100),
-                    'title'                => mb_substr($generated['title'] ?? $generated['seo_title'], 0, 100),
-                    'seo_title'            => mb_substr($generated['seo_title'], 0, 100),
-                    'meta_description'     => mb_substr($generated['meta_description'], 0, 320),
+                    'title'                => $generated['title'],
+                    'seo_title'            => $generated['seo_title'],
+                    'meta_description'     => $generated['meta_description'],
                     'description_generated'=> $generated['description'],
+                    'work_hours'           => $generated['work_hours'],
+                    'holidays'             => $generated['holidays'],
                     'salary_type'          => $salaryType,
                     'salary_min'           => $salaryMin,
                     'salary_max'           => $salaryMax,
@@ -146,16 +150,18 @@ class GenerateHelloworkLps extends Command
                     'status'               => Job::STATUS_ACTIVE,
                     'contact_email'        => '',
                     'contact_phone'        => '',
-                    'email_verified_at'    => now(),
                     'expires_at'           => $expiresAt,
-                    'is_admin_hidden'      => false,
                     'is_monitor'           => false,
                     'is_permanently_free'  => false,
-                ]
-            );
+            ]);
+            if ($isNew) {
+                // 作り直しのときに、管理画面で隠した求人を表に戻さないよう、新しく作るときだけ設定する
+                $job->email_verified_at = now();
+                $job->is_admin_hidden   = false;
+            }
+            $job->save();
 
             $job->jobAreas()->delete();
-            $area = $this->matchArea($areas, $data['就業場所'] ?? '');
             if ($area) $job->jobAreas()->create(['area_id' => $area->id]);
 
             $job->jobEmploymentTypes()->delete();
@@ -163,7 +169,6 @@ class GenerateHelloworkLps extends Command
             if ($empType) $job->jobEmploymentTypes()->create(['employment_type_id' => $empType->id]);
 
             $job->jobJobTypes()->delete();
-            $jobType = $this->matchJobType($jobTypes, $data['職種'] ?? '');
             if ($jobType) $job->jobJobTypes()->create(['job_type_id' => $jobType->id]);
 
             $job->jobConditions()->delete();
@@ -174,8 +179,6 @@ class GenerateHelloworkLps extends Command
 
             $isNew ? $created++ : $updated++;
             $this->line("  → 完了: {$generated['seo_title']}");
-
-            sleep(1); // Gemini APIレート制限対策
             } catch (\Throwable $e) {
                 $failed++;
                 $this->warn("  ✗ 失敗: " . ($data['求人番号'] ?? '?') . " - " . $e->getMessage());
@@ -187,77 +190,6 @@ class GenerateHelloworkLps extends Command
         $this->info("完了: 新規{$created}件 / 更新{$updated}件 / 失敗{$failed}件");
 
         return self::SUCCESS;
-    }
-
-    private function generateContent(array $data): ?array
-    {
-        // HEREDOC内で ?? は使えないので事前に変数化(キー欠落への防御)
-        $f_company  = $data['事業所名']   ?? '';
-        $f_job      = $data['職種']       ?? '';
-        $f_place    = $data['就業場所']   ?? '';
-        $f_salary   = $data['賃金']       ?? '';
-        $f_employ   = $data['雇用形態']   ?? '';
-        $f_hours    = $data['就業時間']   ?? '';
-        $f_holiday  = $data['休日']       ?? '';
-        $f_content  = $data['仕事の内容'] ?? '';
-
-        $prompt = <<<PROMPT
-あなたは介護・福祉求人サイト「Care Entry（ケアエントリー）」のコピーライターです。
-以下のハローワーク求人情報をもとに、求職者に魅力的に伝えるランディングページのコンテンツをJSONで生成してください。
-
-【求人情報】
-事業所名: {$f_company}
-職種: {$f_job}
-就業場所: {$f_place}
-賃金: {$f_salary}
-雇用形態: {$f_employ}
-就業時間: {$f_hours}
-休日: {$f_holiday}
-仕事の内容: {$f_content}
-
-【出力形式】
-以下のキーを持つJSONのみを返してください（説明文不要）:
-{
-  "title": "LPのh1に使う自然なキャッチコピー（例：「沖縄市で看護師として活躍しませんか？」「介護のプロとして、浦添市でやりがいある仕事を。」）。体言止め・疑問形・呼びかけなど人が読んで響く表現。40文字以内。",
-  "seo_title": "ブラウザタブ用SEOタイトル。必ず【事業所名】から始めること（例:「桃源の郷 介護福祉士求人｜名護市｜Care Entry」「敬愛会 看護師求人｜那覇市｜Care Entry」）。事業所名検索で発見されやすくする目的。事業所名は先頭に配置し、続けて職種+求人、エリア、Care Entryの順で並べる。60文字以内",
-  "meta_description": "このページの説明文（120文字以内）。冒頭に事業所名を含めること。",
-  "description": "求職者に伝わる魅力的な仕事紹介文（400〜600文字）。仕事内容・職場環境・働き方などを具体的に。最後にハローワーク経由で応募できる旨を自然に添えること。"
-}
-PROMPT;
-
-        try {
-            $apiKey = config('services.gemini.api_key');
-            $model  = config('services.gemini.model', 'gemini-2.5-flash');
-            $url    = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
-
-            $client   = new Client(['timeout' => 60]);
-            $response = $client->post($url, [
-                'headers' => ['content-type' => 'application/json'],
-                'json'    => [
-                    'contents' => [['parts' => [['text' => $prompt]]]],
-                    'generationConfig' => [
-                        'maxOutputTokens'  => 1000,
-                        'temperature'      => 0.7,
-                        'responseMimeType' => 'application/json',
-                        'thinkingConfig'   => ['thinkingBudget' => 0],
-                    ],
-                ],
-            ]);
-
-            $raw  = json_decode($response->getBody()->getContents(), true);
-            $text = trim($raw['candidates'][0]['content']['parts'][0]['text'] ?? '');
-            $data = json_decode($text, true);
-
-            if ($data && isset($data['seo_title'], $data['meta_description'], $data['description'])) {
-                return $data;
-            }
-            Log::warning('HW LP Gemini: 予期しないレスポンス', ['raw' => $text ?? '']);
-        } catch (\Exception $e) {
-            Log::warning('HW LP Gemini生成失敗: ' . $e->getMessage());
-            $this->warn('    Geminiエラー: ' . $e->getMessage());
-        }
-
-        return null;
     }
 
     private function parseSalary(string $salary): array

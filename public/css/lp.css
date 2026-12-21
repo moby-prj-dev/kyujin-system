@@ -156,3 +156,6 @@ body {
 .site-footer { background: #1a1a2e; color: #aaa; text-align: center; padding: 24px 0; font-size: 0.82rem; }
 .site-footer a { color: #aaa; text-decoration: none; }
 .site-footer a:hover { color: #fff; }
+
+/* ハローワーク求人の出どころの案内 */
+.hw-source-note { background: #f4f7fb; border: 1px solid #dbe4ef; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 0.82rem; line-height: 1.7; color: #4a5568; }
