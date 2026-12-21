@@ -32,9 +32,14 @@ class ImportHelloworkJobs extends Command
         $bar = $this->output->createProgressBar(count($allData));
         $bar->start();
 
+        $isExcluded = \App\Models\HwExcludedCompany::matcher();
+
         foreach ($allData as $data) {
             $hwJobNo = $data['求人番号'] ?? null;
             if (! $hwJobNo) { $skipped++; $bar->advance(); continue; }
+
+            // 取り込まない事業所(掲載停止の依頼・直接掲載している事業所)
+            if ($isExcluded($data['事業所名'] ?? '')) { $skipped++; $bar->advance(); continue; }
 
             // 期限切れはスキップ
             $expiresAt = null;

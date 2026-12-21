@@ -61,6 +61,14 @@ class GenerateHelloworkLps extends Command
             });
         }
 
+        // 取り込まない事業所(掲載停止の依頼・ケアエントリーに直接掲載している事業所)は除く
+        $isExcluded = \App\Models\HwExcludedCompany::matcher();
+        $before = $all->count();
+        $all = $all->reject(fn($j) => $isExcluded($j['事業所名'] ?? ''));
+        if ($before > $all->count()) {
+            $this->line('取り込まない事業所のため除外: ' . ($before - $all->count()) . '件');
+        }
+
         $all = $all
             ->sortByDesc(function ($j) {
                 try {
